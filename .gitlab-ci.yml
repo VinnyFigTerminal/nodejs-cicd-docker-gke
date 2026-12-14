@@ -1,0 +1,9 @@
+include:
+  - local: /ci/test.yml
+
+workflow:
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+stages:
+  - test
