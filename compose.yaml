@@ -1,0 +1,6 @@
+services:
+  app:
+    image: "${DEPLOY_IMAGE:?Defina DEPLOY_IMAGE}"
+    ports:
+      - "${APP_PORT:-8080}:3000"
+    restart: unless-stopped

@@ -1,9 +1,32 @@
 include:
   - local: /ci/test.yml
+  - local: /ci/build.yml
 
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "docker" && $CI_COMMIT_REF_PROTECTED == "true"'
 
 stages:
   - test
+  - build
+  - deploy
+
+build_image:
+  extends:
+    - .build_image
+    - .registry_job
+
+deploy_docker:
+  extends: .registry_job
+  stage: deploy
+  tags:
+    - docker-production
+  needs:
+    - job: build_image
+      artifacts: true
+  resource_group: production-docker
+  environment:
+    name: production/docker
+  script:
+    - export COMPOSE_PROJECT_NAME="nodejs-${CI_PROJECT_ID}"
+    - bash ci/deploy-docker.sh
