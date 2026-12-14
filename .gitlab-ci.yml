@@ -1,9 +1,33 @@
 include:
   - local: /ci/test.yml
+  - local: /ci/build.yml
 
 workflow:
   rules:
-    - if: '$CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_COMMIT_BRANCH == "kubernetes" && $CI_COMMIT_REF_PROTECTED == "true"'
 
 stages:
   - test
+  - build
+  - deploy
+
+build_image:
+  extends:
+    - .build_image
+    - .registry_job
+
+deploy_gke:
+  stage: deploy
+  tags:
+    - gke-production
+  needs:
+    - job: build_image
+      artifacts: true
+  resource_group: production-gke
+  environment:
+    name: production/gke
+  id_tokens:
+    GITLAB_OIDC_TOKEN:
+      aud: "https://iam.googleapis.com/$GCP_WIF_PROVIDER"
+  script:
+    - bash ci/deploy-gke.sh
